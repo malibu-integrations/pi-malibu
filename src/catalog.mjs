@@ -221,11 +221,13 @@ export function buildModelsFromLive(modelsPayload, rateCardPayload = {}) {
   return ordered;
 }
 
-export async function fetchLiveModels(timeoutMs = 2000) {
+export async function fetchLiveModels(timeoutMs = 4000, fetchImpl = fetch, externalSignal = undefined) {
   try {
+    const timeoutSignal = AbortSignal.timeout(timeoutMs);
+    const signal = externalSignal ? AbortSignal.any([timeoutSignal, externalSignal]) : timeoutSignal;
     const [modelsRes, rateRes] = await Promise.all([
-      fetch(`${MALIBU_BASE_URL}/models`, { signal: AbortSignal.timeout(timeoutMs) }),
-      fetch(`${MALIBU_BASE_URL}/rate-card`, { signal: AbortSignal.timeout(timeoutMs) }),
+      fetchImpl(`${MALIBU_BASE_URL}/models`, { signal }),
+      fetchImpl(`${MALIBU_BASE_URL}/rate-card`, { signal }),
     ]);
     if (!modelsRes.ok) return FEATURED_MODELS;
     const modelsJson = await modelsRes.json();
@@ -237,7 +239,78 @@ export async function fetchLiveModels(timeoutMs = 2000) {
   }
 }
 
-export function buildProviderConfig(models = FEATURED_MODELS) {
+export const MALIBU_CONSOLE_KEYS_URL = "https://malibu.tech/console/keys";
+export const MALIBU_TEE_STATUS_KEY = "malibu-tee";
+export const MALIBU_TEE_BADGE_TEXT = "TEE: Intel TDX";
+
+export function isTeeModelId(modelId) {
+  return typeof modelId === "string" && /(?:^|[-_/])tee$/i.test(modelId.trim());
+}
+
+export function isMalibuTeeModel(model) {
+  return Boolean(model && model.provider === "malibu" && isTeeModelId(model.id));
+}
+
+export function updateTeeStatus(model, ctx) {
+  if (!ctx?.hasUI || typeof ctx.ui?.setStatus !== "function") return;
+  if (isMalibuTeeModel(model)) {
+    const label =
+      typeof ctx.ui.theme?.fg === "function"
+        ? ctx.ui.theme.fg("success", MALIBU_TEE_BADGE_TEXT)
+        : MALIBU_TEE_BADGE_TEXT;
+    ctx.ui.setStatus(MALIBU_TEE_STATUS_KEY, label);
+  } else {
+    ctx.ui.setStatus(MALIBU_TEE_STATUS_KEY, undefined);
+  }
+}
+
+export function createMalibuOAuth(fetchImpl = fetch) {
+  return {
+    name: "Malibu (API key)",
+    async login(callbacks) {
+      callbacks.onAuth?.({
+        url: MALIBU_CONSOLE_KEYS_URL,
+        instructions:
+          "Create an API key at malibu.tech/console/keys (1M free tokens/day on GLM 5.3 Flash Uncensored, no card required) and paste it below.",
+      });
+      const raw = await callbacks.onPrompt({
+        message: "Paste your Malibu API key (mp_...):",
+        placeholder: "mp_...",
+      });
+      const apiKey = typeof raw === "string" ? raw.trim() : "";
+      if (!apiKey) {
+        throw new Error("Malibu API key is required.");
+      }
+      callbacks.onProgress?.("Validating API key against https://api.malibu.tech/v1/models...");
+      const res = await fetchImpl(`${MALIBU_BASE_URL}/models`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          Accept: "application/json",
+        },
+        signal: callbacks.signal,
+      });
+      if (!res.ok) {
+        throw new Error(`Malibu API key validation failed (HTTP ${res.status}).`);
+      }
+      return {
+        access: apiKey,
+        refresh: apiKey,
+        expires: Date.now() + 365 * 24 * 60 * 60 * 1000,
+      };
+    },
+    async refreshToken(credentials, signal) {
+      signal?.throwIfAborted?.();
+      return credentials;
+    },
+    getApiKey(credentials) {
+      return credentials.access;
+    },
+  };
+}
+
+export function buildProviderConfig(models = FEATURED_MODELS, options = {}) {
+  const fetchImpl = options.fetchImpl ?? fetch;
   return {
     name: "Malibu",
     baseUrl: MALIBU_BASE_URL,
@@ -246,5 +319,7 @@ export function buildProviderConfig(models = FEATURED_MODELS) {
     authHeader: true,
     compat: MALIBU_COMPAT,
     models,
+    oauth: createMalibuOAuth(fetchImpl),
+    refreshModels: async (context) => fetchLiveModels(5000, fetchImpl, context?.signal),
   };
 }

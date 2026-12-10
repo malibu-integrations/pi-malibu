@@ -3,7 +3,19 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { buildModelsFromLive, buildProviderConfig, FEATURED_MODELS, MALIBU_BASE_URL } from "../src/catalog.mjs";
+import {
+  buildModelsFromLive,
+  buildProviderConfig,
+  createMalibuOAuth,
+  FEATURED_MODELS,
+  isMalibuTeeModel,
+  isTeeModelId,
+  MALIBU_BASE_URL,
+  MALIBU_CONSOLE_KEYS_URL,
+  MALIBU_TEE_BADGE_TEXT,
+  MALIBU_TEE_STATUS_KEY,
+  updateTeeStatus,
+} from "../src/catalog.mjs";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -62,8 +74,76 @@ test("buildModelsFromLive maps aliases and filters unavailable or non-tool model
   assert.equal(models[0].thinkingLevelMap.xhigh, "max");
 });
 
-test("buildProviderConfig returns valid extension payload", () => {
+test("buildProviderConfig includes OAuth /login malibu and refreshModels", () => {
   const cfg = buildProviderConfig();
   assert.equal(cfg.compat.thinkingFormat, "openai");
   assert.equal(cfg.compat.requiresReasoningContentOnAssistantMessages, true);
+  assert.equal(typeof cfg.oauth.login, "function");
+  assert.equal(typeof cfg.oauth.getApiKey, "function");
+  assert.equal(typeof cfg.refreshModels, "function");
+});
+
+test("OAuth login validates API key against /v1/models and returns credentials", async () => {
+  const calls = [];
+  const oauth = createMalibuOAuth(async (url, init) => {
+    calls.push({ url, auth: init.headers.Authorization });
+    return new Response(JSON.stringify({ data: [] }), { status: 200 });
+  });
+  let authInfo;
+  const creds = await oauth.login({
+    onAuth(info) {
+      authInfo = info;
+    },
+    async onPrompt() {
+      return "  mp_test_valid_key  ";
+    },
+    onProgress() {},
+  });
+  assert.equal(authInfo.url, MALIBU_CONSOLE_KEYS_URL);
+  assert.deepEqual(calls, [{ url: `${MALIBU_BASE_URL}/models`, auth: "Bearer mp_test_valid_key" }]);
+  assert.equal(oauth.getApiKey(creds), "mp_test_valid_key");
+  assert.ok(creds.expires > Date.now());
+});
+
+test("OAuth login rejects empty or unauthorized API keys", async () => {
+  const oauth = createMalibuOAuth(async () => new Response("Unauthorized", { status: 401 }));
+  await assert.rejects(
+    () => oauth.login({ onAuth() {}, async onPrompt() { return "   "; } }),
+    /API key is required/
+  );
+  await assert.rejects(
+    () => oauth.login({ onAuth() {}, async onPrompt() { return "mp_bad"; } }),
+    /HTTP 401/
+  );
+});
+
+test("TEE footer indicator sets badge on Malibu TEE models and clears otherwise", () => {
+  assert.equal(isTeeModelId("deepseek/deepseek-v4.1-flash-uncensored-tee"), true);
+  assert.equal(isTeeModelId("deepseek/deepseek-v4.1-flash-uncensored"), false);
+  assert.equal(
+    isMalibuTeeModel({ provider: "malibu", id: "deepseek/deepseek-v4.1-flash-uncensored-tee" }),
+    true
+  );
+  assert.equal(
+    isMalibuTeeModel({ provider: "openai", id: "deepseek/deepseek-v4.1-flash-uncensored-tee" }),
+    false
+  );
+
+  const updates = [];
+  const ctx = {
+    hasUI: true,
+    ui: {
+      theme: { fg: (color, text) => `[${color}]${text}` },
+      setStatus: (key, value) => updates.push([key, value]),
+    },
+  };
+
+  updateTeeStatus({ provider: "malibu", id: "deepseek/deepseek-v4.1-flash-uncensored-tee" }, ctx);
+  updateTeeStatus({ provider: "malibu", id: "deepseek/deepseek-v4.1-flash" }, ctx);
+  updateTeeStatus({ provider: "malibu", id: "deepseek/deepseek-v4.1-flash-uncensored-tee" }, { hasUI: false, ui: ctx.ui });
+
+  assert.deepEqual(updates, [
+    [MALIBU_TEE_STATUS_KEY, `[success]${MALIBU_TEE_BADGE_TEXT}`],
+    [MALIBU_TEE_STATUS_KEY, undefined],
+  ]);
 });

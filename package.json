@@ -1,16 +1,36 @@
 {
-  "name": "@malibu-ai/pi-malibu",
+  "name": "@malibu/pi-provider",
   "version": "1.0.0",
-  "description": "Malibu provider extension and models.json preset for the pi coding agent",
-  "keywords": ["pi-package", "malibu", "ai", "coding-agent"],
+  "description": "Official Malibu provider extension (@malibu/pi-provider) and models.json preset for the pi coding agent",
+  "keywords": [
+    "pi-package",
+    "pi-provider",
+    "malibu",
+    "ai",
+    "coding-agent",
+    "tee"
+  ],
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/malibu-integrations/pi-malibu.git"
   },
+  "homepage": "https://malibu.tech/docs",
+  "files": [
+    "extensions",
+    "src",
+    "models.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "pi": {
-    "extensions": ["./extensions/malibu.ts"]
+    "extensions": [
+      "./extensions/malibu.ts"
+    ]
   },
   "scripts": {
     "sync": "node scripts/sync-models.mjs",
