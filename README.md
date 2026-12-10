@@ -1,4 +1,4 @@
-# @malibu/pi-provider (`pi-malibu`)
+# @malibu-ai/pi-provider (`pi-malibu`)
 
 Official [Malibu](https://malibu.tech) provider extension and `models.json` preset for the [pi coding agent](https://github.com/earendil-works/pi).
 
@@ -15,8 +15,8 @@ Official [Malibu](https://malibu.tech) provider extension and `models.json` pres
 Install the provider package and sign in inside Pi:
 
 ```bash
-pi install npm:@malibu/pi-provider
-# Or install directly from GitHub before npm publish:
+pi install npm:@malibu-ai/pi-provider
+# Or install directly from GitHub:
 # pi install git:github.com/malibu-integrations/pi-malibu
 ```
 
