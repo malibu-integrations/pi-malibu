@@ -35,6 +35,12 @@ Use `/model` inside Pi to switch across all active Malibu models. The extension 
 
 When you select a Malibu TEE model such as `malibu/deepseek/deepseek-v4.1-flash-uncensored-tee`, the extension displays `TEE: Intel TDX` in the Pi footer and clears it automatically when you switch back to a standard model or another provider. Inspect Malibu's public verification proofs at [malibu.tech/verify](https://malibu.tech/verify/).
 
+## `/malibu-proof`: verify the enclave from Pi
+
+Run `/malibu-proof` inside Pi to check Malibu's live Intel TDX attestation without leaving the terminal. It uses [`@malibu-ai/sdk`](https://www.npmjs.com/package/@malibu-ai/sdk), the same verifier as `npx @malibu-ai/sdk verify`: it checks the DCAP quote signature, the non-debug TD policy, the binding of the EHBP keys to the quote, and replays the event log to reproduce RTMR0-3 and the `compose_hash`. The card shows the measurements, the key ID and what it could not check locally (TCB collateral). The attested enclave covers Malibu's gateway routing, metering and EHBP decryption; model providers run outside it.
+
+When you are logged in (`/login malibu`) or `MALIBU_API_KEY` is set, the card also shows your prepaid balance and your latest request's signed receipt. The key is only sent to `api.malibu.tech` and is never printed. Add `--json` for the full report.
+
 ## Alternative: Static `models.json`
 
 If you prefer static JSON over an extension, copy [`models.json`](models.json) to `~/.pi/agent/models.json` (or merge its `"malibu"` block into `"providers"`):

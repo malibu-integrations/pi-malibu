@@ -1,6 +1,6 @@
 {
   "name": "@malibu-ai/pi-provider",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Official Malibu provider extension (@malibu-ai/pi-provider) and models.json preset for the pi coding agent",
   "keywords": [
     "pi-package",
@@ -38,5 +38,8 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "@malibu-ai/sdk": "^0.2.0"
   }
 }
