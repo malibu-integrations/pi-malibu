@@ -221,17 +221,33 @@ export function buildModelsFromLive(modelsPayload, rateCardPayload = {}) {
   return ordered;
 }
 
+// Routed models are priced in the merged rate-card view (signed rows plus
+// routed rows). Read it first and fall back to the plain signed card; resolve
+// to {} when neither answers with rows.
+export async function fetchRateCard(fetchImpl = fetch, init = undefined) {
+  for (const path of ["/rate-card?include_routed=1", "/rate-card"]) {
+    try {
+      const res = await fetchImpl(`${MALIBU_BASE_URL}${path}`, init);
+      if (!res.ok) continue;
+      const json = await res.json();
+      if (json && json.rows && typeof json.rows === "object") return json;
+    } catch {
+      // try the next source
+    }
+  }
+  return {};
+}
+
 export async function fetchLiveModels(timeoutMs = 4000, fetchImpl = fetch, externalSignal = undefined) {
   try {
     const timeoutSignal = AbortSignal.timeout(timeoutMs);
     const signal = externalSignal ? AbortSignal.any([timeoutSignal, externalSignal]) : timeoutSignal;
-    const [modelsRes, rateRes] = await Promise.all([
+    const [modelsRes, rateJson] = await Promise.all([
       fetchImpl(`${MALIBU_BASE_URL}/models`, { signal }),
-      fetchImpl(`${MALIBU_BASE_URL}/rate-card`, { signal }),
+      fetchRateCard(fetchImpl, { signal }),
     ]);
     if (!modelsRes.ok) return FEATURED_MODELS;
     const modelsJson = await modelsRes.json();
-    const rateJson = rateRes.ok ? await rateRes.json() : {};
     const parsed = buildModelsFromLive(modelsJson, rateJson);
     return parsed.length > 0 ? parsed : FEATURED_MODELS;
   } catch {
