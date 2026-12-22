@@ -6,12 +6,10 @@ import { fileURLToPath } from "node:url";
 import {
   buildModelsFromLive,
   buildProviderConfig,
-  createMalibuOAuth,
   FEATURED_MODELS,
   isMalibuTeeModel,
   isTeeModelId,
   MALIBU_BASE_URL,
-  MALIBU_CONSOLE_KEYS_URL,
   MALIBU_TEE_BADGE_TEXT,
   MALIBU_TEE_STATUS_KEY,
   updateTeeStatus,
@@ -83,49 +81,44 @@ test("buildProviderConfig includes OAuth /login malibu and refreshModels", () =>
   assert.equal(typeof cfg.refreshModels, "function");
 });
 
-test("OAuth login validates API key against /v1/models and returns credentials", async () => {
-  const calls = [];
-  const oauth = createMalibuOAuth(async (url, init) => {
-    calls.push({ url, auth: init.headers.Authorization });
-    return new Response(JSON.stringify({ data: [] }), { status: 200 });
+test("live entries match featured presets by alias and use the live ID", () => {
+  const entry = (id, aliases) => ({ id, aliases, available: true, capabilities: { tools: true } });
+  const models = buildModelsFromLive({
+    data: [
+      entry("new-model", []),
+      { id: "image-model", available: true, capabilities: {} },
+      entry("claude-opus-5.5", ["anthropic/claude-opus-5.5"]),
+      entry("glm-5.3-flash-uncensored", ["zai-org/glm-5.3-flash-uncensored"]),
+      entry("renamed-flash", ["deepseek-v4.1-flash"]),
+    ],
   });
-  let authInfo;
-  const creds = await oauth.login({
-    onAuth(info) {
-      authInfo = info;
-    },
-    async onPrompt() {
-      return "  mp_test_valid_key  ";
-    },
-    onProgress() {},
-  });
-  assert.equal(authInfo.url, MALIBU_CONSOLE_KEYS_URL);
-  assert.deepEqual(calls, [{ url: `${MALIBU_BASE_URL}/models`, auth: "Bearer mp_test_valid_key" }]);
-  assert.equal(oauth.getApiKey(creds), "mp_test_valid_key");
-  assert.ok(creds.expires > Date.now());
+  assert.deepEqual(
+    models.map((m) => [m.id, m.name]),
+    [
+      ["zai-org/glm-5.3-flash-uncensored", "GLM 5.3 Flash Uncensored"],
+      ["deepseek-v4.1-flash", "DeepSeek V4.1 Flash"],
+      ["claude-opus-5.5", "Claude Opus 5.5"],
+      ["new-model", "new-model"],
+    ]
+  );
 });
 
-test("OAuth login rejects empty or unauthorized API keys", async () => {
-  const oauth = createMalibuOAuth(async () => new Response("Unauthorized", { status: 401 }));
-  await assert.rejects(
-    () => oauth.login({ onAuth() {}, async onPrompt() { return "   "; } }),
-    /API key is required/
-  );
-  await assert.rejects(
-    () => oauth.login({ onAuth() {}, async onPrompt() { return "mp_bad"; } }),
-    /HTTP 401/
-  );
+test("README, models.json and presets name the same models", () => {
+  const listed = new Set(JSON.parse(readFileSync(join(rootDir, "models.json"), "utf8")).providers.malibu.models.map((m) => m.id));
+  for (const m of FEATURED_MODELS) assert.ok(listed.has(m.id), `models.json lists ${m.id}`);
+  const readme = readFileSync(join(rootDir, "README.md"), "utf8");
+  for (const [, id] of readme.matchAll(/`malibu\/([^`\s]+)`|--model malibu\/(\S+)/g)) if (id) assert.ok(listed.has(id), `README model ${id}`);
 });
 
 test("TEE footer indicator sets badge on Malibu TEE models and clears otherwise", () => {
-  assert.equal(isTeeModelId("deepseek/deepseek-v4.1-flash-uncensored-tee"), true);
-  assert.equal(isTeeModelId("deepseek/deepseek-v4.1-flash-uncensored"), false);
+  assert.equal(isTeeModelId("deepseek-v4.1-flash-1214-uncensored-tee"), true);
+  assert.equal(isTeeModelId("deepseek-v4.1-flash-uncensored"), false);
   assert.equal(
-    isMalibuTeeModel({ provider: "malibu", id: "deepseek/deepseek-v4.1-flash-uncensored-tee" }),
+    isMalibuTeeModel({ provider: "malibu", id: "deepseek-v4.1-flash-1214-uncensored-tee" }),
     true
   );
   assert.equal(
-    isMalibuTeeModel({ provider: "openai", id: "deepseek/deepseek-v4.1-flash-uncensored-tee" }),
+    isMalibuTeeModel({ provider: "openai", id: "deepseek-v4.1-flash-1214-uncensored-tee" }),
     false
   );
 
@@ -138,9 +131,9 @@ test("TEE footer indicator sets badge on Malibu TEE models and clears otherwise"
     },
   };
 
-  updateTeeStatus({ provider: "malibu", id: "deepseek/deepseek-v4.1-flash-uncensored-tee" }, ctx);
-  updateTeeStatus({ provider: "malibu", id: "deepseek/deepseek-v4.1-flash" }, ctx);
-  updateTeeStatus({ provider: "malibu", id: "deepseek/deepseek-v4.1-flash-uncensored-tee" }, { hasUI: false, ui: ctx.ui });
+  updateTeeStatus({ provider: "malibu", id: "deepseek-v4.1-flash-1214-uncensored-tee" }, ctx);
+  updateTeeStatus({ provider: "malibu", id: "deepseek-v4.1-flash" }, ctx);
+  updateTeeStatus({ provider: "malibu", id: "deepseek-v4.1-flash-1214-uncensored-tee" }, { hasUI: false, ui: ctx.ui });
 
   assert.deepEqual(updates, [
     [MALIBU_TEE_STATUS_KEY, `[success]${MALIBU_TEE_BADGE_TEXT}`],

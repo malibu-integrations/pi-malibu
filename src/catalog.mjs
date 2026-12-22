@@ -1,4 +1,7 @@
-export const MALIBU_BASE_URL = "https://api.malibu.tech/v1";
+import { MALIBU_BASE_URL } from "./config.mjs";
+import { createMalibuOAuth } from "./login.mjs";
+
+export { MALIBU_BASE_URL };
 
 export const MALIBU_COMPAT = {
   supportsStore: false,
@@ -10,6 +13,9 @@ export const MALIBU_COMPAT = {
   requiresReasoningContentOnAssistantMessages: true,
 };
 
+// Bundled snapshot of the live catalog: display names, order, and the offline
+// fallback. IDs match GET /v1/models, except GLM 5.3 Flash Uncensored, which
+// keeps the alias earlier versions registered so a saved default still resolves.
 export const FEATURED_MODELS = [
   {
     id: "zai-org/glm-5.3-flash-uncensored",
@@ -22,110 +28,110 @@ export const FEATURED_MODELS = [
     maxTokens: 65536,
   },
   {
-    id: "deepseek/deepseek-v4.1-flash",
+    id: "deepseek-v4.1-flash",
     name: "DeepSeek V4.1 Flash",
     reasoning: true,
-    thinkingLevelMap: { minimal: "low", low: "low", medium: "medium", high: "high" },
+    thinkingLevelMap: { off: "none", minimal: "low", low: "low", high: "high", xhigh: "max" },
     input: ["text", "image"],
-    cost: { input: 0.02, output: 0.12, cacheRead: 0.004, cacheWrite: 0 },
+    cost: { input: 0.042, output: 0.175, cacheRead: 0.0025, cacheWrite: 0 },
     contextWindow: 1048576,
     maxTokens: 131072,
   },
   {
-    id: "deepseek/deepseek-v4.1-flash-uncensored",
+    id: "deepseek-v4.1-flash-uncensored",
     name: "DeepSeek V4.1 Flash Uncensored",
     reasoning: true,
     thinkingLevelMap: { minimal: "low", low: "low", medium: "medium", high: "high" },
     input: ["text", "image"],
-    cost: { input: 0.12, output: 0.48, cacheRead: 0.03, cacheWrite: 0 },
+    cost: { input: 0.15, output: 0.56, cacheRead: 0.03, cacheWrite: 0 },
     contextWindow: 1048576,
     maxTokens: 131072,
   },
   {
-    id: "deepseek/deepseek-v4.1-flash-uncensored-tee",
-    name: "DeepSeek V4.1 Flash Uncensored TEE",
+    id: "deepseek-v4.1-flash-1214-uncensored-tee",
+    name: "DeepSeek V4.1 Flash 1214 Uncensored TEE",
     reasoning: true,
     thinkingLevelMap: { minimal: "low", low: "low", medium: "medium", high: "high" },
     input: ["text", "image"],
-    cost: { input: 0.29, output: 1.19, cacheRead: 0.029, cacheWrite: 0 },
+    cost: { input: 0.58, output: 1.79, cacheRead: 0.082, cacheWrite: 0 },
     contextWindow: 1048576,
     maxTokens: 131072,
   },
   {
-    id: "google/gemini-4-neon",
+    id: "gemini-4-neon",
     name: "Gemini 4 Neon",
     reasoning: true,
     thinkingLevelMap: { minimal: "low", low: "low", medium: "medium", high: "high" },
     input: ["text", "image"],
-    cost: { input: 1.85, output: 9.25, cacheRead: 0.12, cacheWrite: 0 },
+    cost: { input: 1.86, output: 9.3, cacheRead: 0.095, cacheWrite: 0 },
     contextWindow: 1000000,
     maxTokens: 65536,
   },
   {
-    id: "anthropic/claude-opus-5.5",
+    id: "claude-opus-5.5",
     name: "Claude Opus 5.5",
     reasoning: true,
     thinkingLevelMap: { minimal: "low", low: "low", medium: "medium", high: "high" },
     input: ["text", "image"],
-    cost: { input: 2.1, output: 10.5, cacheRead: 0.1, cacheWrite: 0 },
+    cost: { input: 2.64, output: 13.2, cacheRead: 0.14, cacheWrite: 0 },
     contextWindow: 200000,
     maxTokens: 64000,
   },
   {
-    id: "anthropic/claude-sonnet-5.5",
+    id: "claude-sonnet-5.5",
     name: "Claude Sonnet 5.5",
     reasoning: true,
     thinkingLevelMap: { minimal: "low", low: "low", medium: "medium", high: "high" },
     input: ["text", "image"],
-    cost: { input: 1.2, output: 6.0, cacheRead: 0.07, cacheWrite: 0 },
+    cost: { input: 1.59, output: 7.97, cacheRead: 0.08, cacheWrite: 0 },
     contextWindow: 200000,
     maxTokens: 64000,
   },
   {
-    id: "anthropic/claude-fable-5.2",
+    id: "claude-fable-5.2",
     name: "Claude Fable 5.2",
     reasoning: true,
     thinkingLevelMap: { minimal: "low", low: "low", medium: "medium", high: "high" },
     input: ["text", "image"],
-    cost: { input: 4.25, output: 21.25, cacheRead: 0.11, cacheWrite: 0 },
+    cost: { input: 6.35, output: 31.75, cacheRead: 0.16, cacheWrite: 0 },
     contextWindow: 200000,
     maxTokens: 64000,
   },
   {
-    id: "openai/gpt-6.2-astra",
+    id: "gpt-6.2-astra",
     name: "GPT-6.2 Astra",
     reasoning: true,
     thinkingLevelMap: { off: "none", minimal: "low", low: "low", medium: "medium", high: "high", xhigh: "xhigh" },
     input: ["text", "image"],
-    cost: { input: 3.99, output: 19.99, cacheRead: 0.29, cacheWrite: 0 },
+    cost: { input: 3.89, output: 19.49, cacheRead: 0.29, cacheWrite: 0 },
     contextWindow: 400000,
     maxTokens: 128000,
   },
   {
-    id: "moonshotai/kimi-k3.1-pro-uncensored",
+    id: "kimi-k3.1-pro-uncensored",
     name: "Kimi K3.1 Pro Uncensored",
     reasoning: true,
-    thinkingLevelMap: { minimal: "low", low: "low", medium: "high", high: "high", xhigh: "max" },
+    thinkingLevelMap: { minimal: "low", low: "low", high: "high", xhigh: "max" },
     input: ["text", "image"],
-    cost: { input: 0.4, output: 1.6, cacheRead: 0.1, cacheWrite: 0 },
+    cost: { input: 1.74, output: 3.48, cacheRead: 0.22, cacheWrite: 0 },
     contextWindow: 1048576,
     maxTokens: 131072,
   },
   {
-    id: "zai-org/glm-5.3-uncensored",
+    id: "glm-5.3-uncensored",
     name: "GLM 5.3 Uncensored",
     reasoning: true,
     thinkingLevelMap: { minimal: "low", low: "low", medium: "medium", high: "high" },
     input: ["text"],
-    cost: { input: 0.4, output: 1.6, cacheRead: 0.1, cacheWrite: 0 },
+    cost: { input: 1.29, output: 2.69, cacheRead: 0.2, cacheWrite: 0 },
     contextWindow: 1048576,
     maxTokens: 131072,
   },
   {
-    id: "qwen/qwen-4-35b-a3b-uncensored",
+    id: "qwen-4-35b-uncensored",
     name: "Qwen 4 35B A3B Uncensored",
     reasoning: true,
-    thinkingLevelMap: { off: "none", minimal: "low", low: "low", medium: "high", high: "high", xhigh: "xhigh" },
+    thinkingLevelMap: { off: "none", minimal: "low", low: "low", high: "high", xhigh: "xhigh" },
     input: ["text", "image"],
     cost: { input: 0.12, output: 0.72, cacheRead: 0.03, cacheWrite: 0 },
     contextWindow: 1048576,
@@ -151,12 +157,13 @@ function mapEfforts(efforts) {
   return Object.keys(map).length > 0 ? map : undefined;
 }
 
-function normalizeLiveId(entry) {
-  const aliases = Array.isArray(entry.aliases) ? entry.aliases : [];
-  if (aliases.includes("zai-org/glm-5.3-flash-uncensored")) {
-    return "zai-org/glm-5.3-flash-uncensored";
+// The preset for a live entry, matched by ID or by any alias.
+function presetFor(entry) {
+  for (const key of [entry.id, ...(Array.isArray(entry.aliases) ? entry.aliases : [])]) {
+    const preset = FEATURED_BY_ID.get(key);
+    if (preset) return preset;
   }
-  return entry.id;
+  return undefined;
 }
 
 function lookupRate(rateRows, modelId, entry) {
@@ -177,12 +184,12 @@ export function buildModelsFromLive(modelsPayload, rateCardPayload = {}) {
   for (const entry of rows) {
     if (!entry?.id || entry.available === false) continue;
     const caps = entry.capabilities ?? {};
-    if (caps.tools === false) continue;
+    if (caps.tools !== true) continue; // image and video models report no tools
 
-    const id = normalizeLiveId(entry);
+    const preset = presetFor(entry);
+    const id = preset?.id ?? entry.id;
     if (byId.has(id)) continue;
 
-    const preset = FEATURED_BY_ID.get(id);
     const rate = lookupRate(rateRows, id, entry);
     const inputRate = rate ? rate.prompt_rate_per_mtok / 1e6 : preset?.cost.input ?? 0;
     const outputRate = rate ? rate.completion_rate_per_mtok / 1e6 : preset?.cost.output ?? 0;
@@ -255,7 +262,6 @@ export async function fetchLiveModels(timeoutMs = 4000, fetchImpl = fetch, exter
   }
 }
 
-export const MALIBU_CONSOLE_KEYS_URL = "https://malibu.tech/console/keys";
 export const MALIBU_TEE_STATUS_KEY = "malibu-tee";
 export const MALIBU_TEE_BADGE_TEXT = "TEE: Intel TDX";
 
@@ -280,51 +286,6 @@ export function updateTeeStatus(model, ctx) {
   }
 }
 
-export function createMalibuOAuth(fetchImpl = fetch) {
-  return {
-    name: "Malibu (API key)",
-    async login(callbacks) {
-      callbacks.onAuth?.({
-        url: MALIBU_CONSOLE_KEYS_URL,
-        instructions:
-          "Create an API key at malibu.tech/console/keys (1M free tokens/day on GLM 5.3 Flash Uncensored, no card required) and paste it below.",
-      });
-      const raw = await callbacks.onPrompt({
-        message: "Paste your Malibu API key (mp_...):",
-        placeholder: "mp_...",
-      });
-      const apiKey = typeof raw === "string" ? raw.trim() : "";
-      if (!apiKey) {
-        throw new Error("Malibu API key is required.");
-      }
-      callbacks.onProgress?.("Validating API key against https://api.malibu.tech/v1/models...");
-      const res = await fetchImpl(`${MALIBU_BASE_URL}/models`, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          Accept: "application/json",
-        },
-        signal: callbacks.signal,
-      });
-      if (!res.ok) {
-        throw new Error(`Malibu API key validation failed (HTTP ${res.status}).`);
-      }
-      return {
-        access: apiKey,
-        refresh: apiKey,
-        expires: Date.now() + 365 * 24 * 60 * 60 * 1000,
-      };
-    },
-    async refreshToken(credentials, signal) {
-      signal?.throwIfAborted?.();
-      return credentials;
-    },
-    getApiKey(credentials) {
-      return credentials.access;
-    },
-  };
-}
-
 export function buildProviderConfig(models = FEATURED_MODELS, options = {}) {
   const fetchImpl = options.fetchImpl ?? fetch;
   return {
@@ -335,7 +296,7 @@ export function buildProviderConfig(models = FEATURED_MODELS, options = {}) {
     authHeader: true,
     compat: MALIBU_COMPAT,
     models,
-    oauth: createMalibuOAuth(fetchImpl),
+    oauth: createMalibuOAuth(fetchImpl, { onSignedIn: options.onSignedIn }),
     refreshModels: async (context) => fetchLiveModels(5000, fetchImpl, context?.signal),
   };
 }
