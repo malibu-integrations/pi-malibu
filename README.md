@@ -39,7 +39,7 @@ When you select a Malibu TEE model such as `malibu/deepseek/deepseek-v4.1-flash-
 
 Run `/malibu-proof` inside Pi to check Malibu's live Intel TDX attestation without leaving the terminal. It uses [`@malibu-ai/sdk`](https://www.npmjs.com/package/@malibu-ai/sdk), the same verifier as `npx @malibu-ai/sdk verify`: it checks the DCAP quote signature, the non-debug TD policy, the binding of the EHBP keys to the quote, and replays the event log to reproduce RTMR0-3 and the `compose_hash`. The card shows the measurements, the key ID and what it could not check locally (TCB collateral). The attested enclave covers Malibu's gateway routing, metering and EHBP decryption; model providers run outside it.
 
-When you are logged in (`/login malibu`) or `MALIBU_API_KEY` is set, the card also shows your prepaid balance and your latest request's signed receipt. The key is only sent to `api.malibu.tech` and is never printed. Add `--json` for the full report.
+When you are logged in (`/login malibu`) or `MALIBU_API_KEY` is set, the card also shows your prepaid balance, your latest completed request (model, speed and exact charge) and its receipt status. The receipt line repeats what Malibu recorded: a provider-signed receipt that Malibu checked, or `unsigned` for requests its gateway metered. The signature is not checked locally. The key is only sent to `api.malibu.tech` and is never printed. Add `--json` for the full report.
 
 ## Alternative: Static `models.json`
 
