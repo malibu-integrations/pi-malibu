@@ -4,11 +4,12 @@ Official [Malibu](https://malibu.tech) provider extension and `models.json` pres
 
 ## Highlights
 
-- **GLM 5.3 Flash Uncensored** (`zai-org/glm-5.3-flash-uncensored`): 1M free tokens/day, no card required.
-- **DeepSeek V4.1 Flash** (`deepseek/deepseek-v4.1-flash`): $0.02/$0.12 PAYG per 1M tokens, or $0.014/$0.105 on Builder+ Malibu Plans (`Starter Plan`, `Builder Plan`, `Pro Plan`, `Max Plan`).
-- **DeepSeek V4.1 Flash Uncensored** (`deepseek/deepseek-v4.1-flash-uncensored`): $0.12/$0.48 per 1M tokens, BasedBench #4 of 51 at 89% with 0 errors.
-- **DeepSeek V4.1 Flash Uncensored TEE** (`deepseek/deepseek-v4.1-flash-uncensored-tee`): $0.29/$1.19 per 1M tokens on Malibu's hardware-attested Intel TDX route, with a live `TEE: Intel TDX` indicator in the Pi footer.
-- **Gemini 4 Neon** (`google/gemini-4-neon`): $1.85/$9.25 per 1M tokens, 1M context, 38% below retail, zero 5h rolling caps.
+- **Sign in from Pi:** `/login malibu` opens your browser, you approve a code, and Pi stores its own key. Nothing to copy.
+- **Free daily allowance:** Google and GitHub accounts, active wallets, and wallets with a $1+ deposit get a free daily token allowance on `glm-5.3-flash-uncensored`, no card required. Pi shows how much you have and when it resets, in your local time.
+- **Live models and prices:** the model list and per-token prices come from Malibu's API each time Pi starts, including Claude, GPT, Gemini, DeepSeek, GLM and Kimi models.
+- **Confidential route:** DeepSeek V4.1 Flash 1214 Uncensored TEE (`deepseek-v4.1-flash-1214-uncensored-tee`) shows a `TEE: Intel TDX` indicator in the Pi footer.
+
+See [live prices](https://malibu.tech/models/) for every model.
 
 ## Quick Setup (2 Commands)
 
@@ -20,20 +21,22 @@ pi install npm:@malibu-ai/pi-provider
 # pi install git:github.com/malibu-integrations/pi-malibu
 ```
 
-Then start `pi` and run `/login malibu` to paste your key from [malibu.tech/console/keys](https://malibu.tech/console/keys). Pi validates the key against `https://api.malibu.tech/v1/models` without spending tokens and stores it in `~/.pi/agent/auth.json`.
+Then start `pi`, run `/login malibu`, and choose **Sign in with your browser**. Pi shows a code. Press Enter to open [malibu.tech/console/connect](https://malibu.tech/console/connect), sign in, check that the code matches, and approve it. Pi stores its key in `~/.pi/agent/auth.json`. If no model is selected yet, it starts you on GLM 5.3 Flash Uncensored. You can revoke it any time at [malibu.tech/console/keys](https://malibu.tech/console/keys).
+
+Already have a key? Choose **Paste an API key**. A whole `export MALIBU_API_KEY="mp_..."` line works too. Pi checks the key without spending tokens.
 
 If you prefer environment variables instead of `/login malibu`:
 
 ```bash
 export MALIBU_API_KEY="mp_..."
-pi --model malibu/deepseek/deepseek-v4.1-flash
+pi --model malibu/deepseek-v4.1-flash
 ```
 
 Use `/model` inside Pi to switch across all active Malibu models. The extension fetches live tool-capable models from `https://api.malibu.tech/v1/models` and pricing from `https://api.malibu.tech/v1/rate-card`, falling back to the built-in catalog when offline.
 
 ## Live TEE Footer Indicator
 
-When you select a Malibu TEE model such as `malibu/deepseek/deepseek-v4.1-flash-uncensored-tee`, the extension displays `TEE: Intel TDX` in the Pi footer and clears it automatically when you switch back to a standard model or another provider. Inspect Malibu's public verification proofs at [malibu.tech/verify](https://malibu.tech/verify/).
+When you select a Malibu TEE model such as `malibu/deepseek-v4.1-flash-1214-uncensored-tee`, the extension displays `TEE: Intel TDX` in the Pi footer and clears it automatically when you switch back to a standard model or another provider. Inspect Malibu's public verification proofs at [malibu.tech/verify](https://malibu.tech/verify/).
 
 ## `/malibu-proof`: verify the enclave from Pi
 
