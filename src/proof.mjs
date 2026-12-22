@@ -5,7 +5,7 @@
 
 export const MALIBU_PROOF_COMMAND = "malibu-proof";
 export const MALIBU_PROOF_DESCRIPTION =
-  "Verify Malibu's live Intel TDX attestation (DCAP quote, event log, compose hash) and show your balance and latest signed receipt";
+  "Verify Malibu's live Intel TDX attestation (DCAP quote, event log, compose hash) and show your balance, latest completed request and its receipt status";
 
 async function loadSdk() {
   return import("@malibu-ai/sdk");
